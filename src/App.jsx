@@ -8,6 +8,8 @@ import BecomeMember from "./pages/BecomeMember"
 import GiftMembership from "./pages/GiftMembership"
 import MobileWorkshopPage from "./pages/MobileWorkshopPage"
 import Foreningar from "./pages/Foreningar"
+import EventsPage from "./pages/EventsPage"
+import EventDetailsPage from "./pages/EventDetailsPage"
 import FAQPage from "./pages/FAQPage"
 
 function App() {
@@ -23,6 +25,8 @@ function App() {
         <Route path="/ge-bort-medlemskap" element={<GiftMembership />} />
         <Route path="/mobila-verkstaden" element={<MobileWorkshopPage />} />
         <Route path="/foreningar" element={<Foreningar />} />
+        <Route path="/event" element={<EventsPage />} />
+        <Route path="/event/:slug" element={<EventDetailsPage />} />
         <Route path="/faq" element={<FAQPage />} />
       </Routes>
     </>

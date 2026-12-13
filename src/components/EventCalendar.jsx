@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, ArrowRight } from "lucide-react"
+import { Link } from "react-router"
 import { getEvents } from "../api/wordpressApi"
+import {
+  formatEventDate,
+  isPastEvent,
+} from "../utils/eventUtils"
 
 function EventCalendar() {
   const [events, setEvents] = useState([])
@@ -24,43 +29,6 @@ function EventCalendar() {
       })
   }, [])
 
-  function formatEventDate(event) {
-    const rawDate = event.acf?.event_date
-    const startTime = event.acf?.start_time
-    const endTime = event.acf?.end_time
-
-    if (!rawDate && !startTime && !endTime) {
-      return "Kommer snart"
-    }
-
-    const year = rawDate.slice(0, 4)
-    const month = rawDate.slice(4, 6)
-    const day = rawDate.slice(6, 8)
-
-    const date = new Date(`${year}-${month}-${day}`)
-
-    const weekday = date.toLocaleDateString("sv-SE", {
-      weekday: "long",
-    })
-
-    const formattedWeekday =
-      weekday.charAt(0).toUpperCase() + weekday.slice(1)
-
-    const formattedDate = `${Number(day)}/${Number(month)}`
-
-    const cleanStartTime = startTime?.slice(0, 5)
-    const cleanEndTime = endTime?.slice(0, 5)
-
-    if (cleanStartTime && cleanEndTime) {
-      return `${formattedWeekday} ${formattedDate} · ${cleanStartTime}–${cleanEndTime}`
-    }
-
-    if (cleanStartTime) {
-      return `${formattedWeekday} ${formattedDate} · ${cleanStartTime}`
-    }
-
-    return `${formattedWeekday} ${formattedDate}`
-  }
 
   return (
     <section className="relative min-h-[520px] overflow-hidden rounded-2xl bg-[var(--surface-dark)] px-6 py-8 text-white sm:px-8 sm:py-10">
@@ -83,10 +51,14 @@ function EventCalendar() {
           </div>
         ) : (
           <>
-            <div className="hide-scrollbar max-h-[520px] space-y-4 overflow-y-auto pb-20">
+            <div className="hide-scrollbar max-h-[520px] space-y-4 overflow-y-auto pb-12">
               {events.map((event, index) => {
                 const isOpen = openEvent === index
                 const acf = event.acf || {}
+
+                const isCancelled = acf.is_cancelled === true
+                const isPast = isPastEvent(event)
+                const hasEventPage = acf.show_on_event_page === true
 
                 return (
                   <article
@@ -98,9 +70,27 @@ function EventCalendar() {
                       className="flex w-full items-start justify-between gap-4 text-left"
                     >
                       <div>
-                        <p className="font-black uppercase text-white">
-                          {event.title.rendered}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+
+                          <p className="font-black uppercase text-white">
+                            {event.title.rendered}
+                          </p>
+
+                          {/* Cancelled event */}
+                          {!isCancelled && !isPast && acf.registration_url && (
+                            <span className="text-xs font-bold uppercase text-red-400">
+                              Inställt
+                            </span>
+                          )}
+
+                          {/* Past event */}
+                          {isPast && !isCancelled && (
+                            <span className="text-xs font-bold uppercase text-white/60">
+                              Avslutat
+                            </span>
+                          )}
+
+                        </div>
 
                         <p className="mt-2 text-white/70">
                           {formatEventDate(event)}
@@ -128,6 +118,16 @@ function EventCalendar() {
                           <p className="text-sm leading-relaxed text-white sm:text-base">
                             {acf.short_description}
                           </p>
+                        )}
+
+                        {isOpen && hasEventPage && (
+                          <Link
+                            to={`/event/${event.slug}`}
+                            className="mt-4 inline-flex items-center gap-2 font-semibold text-[var(--lime)] hover:underline"
+                          >
+                            Läs mer om eventet
+                            <ArrowRight size={18} />
+                          </Link>
                         )}
 
                         {acf.full_description && (
@@ -221,7 +221,7 @@ function EventCalendar() {
                           </div>
                         )}
 
-                      {acf.registration_url && (
+                      {!isCancelled && acf.registration_url && (
                         <div className="mt-7 px-4 pb-5 pt-2">
                           <a
                             href={acf.registration_url}
@@ -248,10 +248,21 @@ function EventCalendar() {
               })}
             </div>
 
-            <div className="pointer-events-none absolute bottom-0 left-0 h-24 w-full bg-gradient-to-t from-[var(--surface-dark)] via-[var(--surface-dark)]/80 to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 h-16 w-full bg-gradient-to-t from-[var(--surface-dark)] via-[var(--surface-dark)]/80 to-transparent" />
           </>
         )}
       </div>
+
+      <div className="mt-2">
+        <Link
+          to="/event"
+          className="inline-flex items-center gap-2 font-bold text-[var(--lime)] hover:underline"
+        >
+          Visa alla event
+          <ArrowRight size={20} />
+        </Link>
+      </div>
+
     </section>
   )
 }
