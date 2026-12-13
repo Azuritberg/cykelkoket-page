@@ -1,7 +1,7 @@
 import { Link } from "react-router"
 import { ArrowRight, CalendarDays } from "lucide-react"
 import {
-  formatEventDate,
+  formatEventDetailsDate,
   decodeHtmlEntities,
   isPastEvent,
 } from "../utils/eventUtils"
@@ -12,6 +12,8 @@ function EventCard({ event, categories = [] }) {
   const isCancelled = acf.is_cancelled === true
   const isPast = isPastEvent(event)
   const image = acf.event_image
+
+  const eventDate = formatEventDetailsDate(event)
 
   const eventCategories = categories.filter((category) =>
     event.event_category?.includes(category.id)
@@ -72,10 +74,26 @@ function EventCard({ event, categories = [] }) {
         </h2>
 
         {/* Datum och tid */}
-        <div className="mt-4 flex items-center gap-2 text-sm text-white/70">
-          <CalendarDays size={18} />
+        <div className="mt-4 flex items-start gap-3">
 
-          <p>{formatEventDate(event)}</p>
+          <CalendarDays
+            size={18}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-white/70"
+          />
+
+          <div>
+            <p className="text-sm font-medium text-white/90">
+              {eventDate.date}
+            </p>
+
+            {eventDate.time && (
+              <p className="mt-1 text-sm leading-relaxed text-white/70">
+                {eventDate.time}
+              </p>
+            )}
+          </div>
+
         </div>
 
         {/* Kort beskrivning */}
