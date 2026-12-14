@@ -73,7 +73,7 @@ function EventsPage() {
     }
   }, [])
 
-  
+
   // Filter events by status
   const now = new Date()
 
@@ -89,18 +89,37 @@ function EventsPage() {
     return !isPastEvent(event, now)
   })
 
-  // Sort events based on their status
-  const sortedEvents = selectedStatus === "past"
-    ? [...statusEvents].sort(
-        (a, b) =>
-          getEventEndDateTime(b).getTime() -
-          getEventEndDateTime(a).getTime()
-      )
-    : sortEventsByDate(statusEvents)
+
+  // Separate upcoming and past events
+  const upcomingEvents = statusEvents.filter(
+    (event) => !isPastEvent(event, now)
+  )
+
+  const pastEvents = statusEvents.filter(
+    (event) => isPastEvent(event, now)
+  )
+
+  // Sort upcoming events by nearest date first
+  const sortedUpcomingEvents = sortEventsByDate(upcomingEvents)
+
+  // Sort past events by most recently ended first
+  const sortedPastEvents = [...pastEvents].sort(
+    (a, b) =>
+      getEventEndDateTime(b).getTime() -
+      getEventEndDateTime(a).getTime()
+  )
+
+  // Combine upcoming and past events
+  const sortedEvents = [
+    ...sortedUpcomingEvents,
+    ...sortedPastEvents,
+  ]
+
 
   // Generate available months for the selected status
   const months = getAvailableMonths(sortedEvents)
 
+  
   // Filter events by month and category
   const filteredEvents = sortedEvents.filter((event) => {
     const matchesMonth =
