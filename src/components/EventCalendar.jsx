@@ -5,12 +5,14 @@ import { getEvents } from "../api/wordpressApi"
 import {
   formatEventDate,
   isPastEvent,
+  decodeHtmlEntities
 } from "../utils/eventUtils"
 
 function EventCalendar() {
   const [events, setEvents] = useState([])
   const [openEvent, setOpenEvent] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
     getEvents()
@@ -29,6 +31,28 @@ function EventCalendar() {
       })
   }, [])
 
+    // Update current time every minute
+    useEffect(() => {
+      const updateTime = () => {
+        setNow(new Date())
+      }
+
+      const intervalId = setInterval(updateTime, 60_000)
+
+      // Update time when returning to the browser tab
+      document.addEventListener("visibilitychange", updateTime)
+
+      return () => {
+        clearInterval(intervalId)
+        document.removeEventListener("visibilitychange", updateTime)
+      }
+    }, [])
+
+    // Hide events that have already ended
+    const visibleEvents = events.filter(
+      (event) => !isPastEvent(event, now)
+    )
+
 
   return (
     <section className="relative min-h-[520px] overflow-hidden rounded-2xl bg-[var(--surface-dark)] px-6 py-8 text-white sm:px-8 sm:py-10">
@@ -43,7 +67,7 @@ function EventCalendar() {
           <p className="text-base text-white/60">
             Laddar event...
           </p>
-        ) : events.length === 0 ? (
+        ) : visibleEvents.length === 0 ? (
           <div className="py-8">
             <p className="max-w-md text-base leading-relaxed text-white/70 sm:text-lg">
               När vi har kommande event och aktiviteter publiceras de här.
@@ -52,13 +76,12 @@ function EventCalendar() {
         ) : (
           <>
             <div className="hide-scrollbar max-h-[520px] space-y-4 overflow-y-auto pb-12">
-              {events.map((event, index) => {
-                const isOpen = openEvent === index
-                const acf = event.acf || {}
+            {visibleEvents.map((event) => {
+              const isOpen = openEvent === event.id
+              const acf = event.acf || {}
 
-                const isCancelled = acf.is_cancelled === true
-                const isPast = isPastEvent(event)
-                const hasEventPage = acf.show_on_event_page === true
+              const isCancelled = acf.is_cancelled === true
+              const hasEventPage = acf.show_on_event_page === true
 
                 return (
                   <article
@@ -66,27 +89,20 @@ function EventCalendar() {
                     className="rounded-xl border border-[var(--lime)] bg-black/20 p-5 backdrop-blur-sm"
                   >
                     <button
-                      onClick={() => setOpenEvent(isOpen ? null : index)}
+                      onClick={() => setOpenEvent(isOpen ? null : event.id)}
                       className="flex w-full items-start justify-between gap-4 text-left"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 
                           <p className="font-black uppercase text-white">
-                            {event.title.rendered}
+                            {decodeHtmlEntities(event.title.rendered)}
                           </p>
 
                           {/* Cancelled event */}
-                          {!isCancelled && !isPast && acf.registration_url && (
+                          {isCancelled && (
                             <span className="text-xs font-bold uppercase text-red-400">
                               Inställt
-                            </span>
-                          )}
-
-                          {/* Past event */}
-                          {isPast && !isCancelled && (
-                            <span className="text-xs font-bold uppercase text-white/60">
-                              Avslutat
                             </span>
                           )}
 
@@ -258,7 +274,7 @@ function EventCalendar() {
           to="/event"
           className="inline-flex items-center gap-2 font-bold text-[var(--lime)] hover:underline"
         >
-          Visa alla event
+          VISA ALLA EVENT
           <ArrowRight size={20} />
         </Link>
       </div>
