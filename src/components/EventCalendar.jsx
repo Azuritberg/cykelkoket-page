@@ -70,7 +70,7 @@ function EventCalendar() {
         ) : visibleEvents.length === 0 ? (
           <div className="py-8">
             <p className="max-w-md text-base leading-relaxed text-white/70 sm:text-lg">
-              När vi har kommande event och aktiviteter publiceras de här.
+              Här publicerar vi aktuella nyheter, event och aktiviteter. På vår eventsida kan du även ta del av både kommande och tidigare event.
             </p>
           </div>
         ) : (
